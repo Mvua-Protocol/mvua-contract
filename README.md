@@ -218,20 +218,20 @@ The contracts are live on Stellar testnet. Open any id on
 
 | Contract | ID |
 |---|---|
-| `risk-pool` | [`CBCM4INQ...N6KBB`](https://stellar.expert/explorer/testnet/contract/CBCM4INQE7EP22NCQNE3CAGYG2OHB52OEBRPPGA7CPOST7XPON3N6KBB) |
-| `policy` | [`CBVAHVPC...JVFM`](https://stellar.expert/explorer/testnet/contract/CBVAHVPCKRD7VT7IXNGVDZMFJ5IIXPDD2PZBXOB33FOXPIK632JLJVFM) |
+| `risk-pool` | [`CB5S3UUG...2C6GP`](https://stellar.expert/explorer/testnet/contract/CB5S3UUGWB6FWWKKX45YBGOWCW3UXDIG6ECOT44ML65X7ALNG3L2C6GP) |
+| `policy` | [`CAY4U7XF...4GUZJ`](https://stellar.expert/explorer/testnet/contract/CAY4U7XFKMULFTMJP3YS66VNCVFDVGJMM5JGEBPFCVPZYXABBUZ4GUZJ) |
 | `oracle-adapter` | [`CCB4A2D3...TWSWF`](https://stellar.expert/explorer/testnet/contract/CCB4A2D3HYHRRL5XWEPRQPVPC4FD2GAU63WLQOXCW6AFLPNA64ETWSWF) |
 | `trigger-engine` | [`CBILV7F6...AZRR`](https://stellar.expert/explorer/testnet/contract/CBILV7F6PKECVKSYR23RU5VWYGRWKDTFF6EUY53RM6DF6SNYF2MGAZRR) |
-| `payout-vault` | [`CAVTQ46Q...VK5A`](https://stellar.expert/explorer/testnet/contract/CAVTQ46QSIBFOYDAHBTS44ZUUKEMLGXQKETHQVKICY4EEGIPCAYEVK5A) |
+| `payout-vault` | [`CB2FGWXE...CA5PH`](https://stellar.expert/explorer/testnet/contract/CB2FGWXE4MD54GOSUDQ3FIAZAYU3ZVD345BWFVFITLBH3BCPPFFCA5PH) |
 | settlement token | [`CAOXWNHS...MGBL`](https://stellar.expert/explorer/testnet/contract/CAOXWNHSM7RCF6Z7OQXVOOPE2BBJMCLKZNKRDY23KU6THZLCR7LKMGBL) |
 
-A full season has settled end to end on these contracts: the drought index triggered, the
+A full season settled end to end on the first deployment: the drought index triggered, the
 trigger finalized after the challenge window and the payout was released and claimed,
 matching golden vector G3 (severity 2857 bps, payout 2857000). On chain proof:
 [finalize](https://stellar.expert/explorer/testnet/tx/81d77cc957f6b54741b9a713bb4e3f232edb5ccb2da7bfba3d824b60b9678d1c),
 [payout](https://stellar.expert/explorer/testnet/tx/f3dc31b40ecea54034489099959d59a6b859d158f1f2c081a3cf2a5da18bd087),
 [claim](https://stellar.expert/explorer/testnet/tx/54dbde6b4f543cb3db7b0d1544b9ee09f857d3d27fa6223fa4f4ea4fbef44e3e).
-`oracle-adapter` was redeployed on 2026-11-09 with the replay fix (DR-0035), so the first season ran on the previous oracle (`CD4XMGP7...2PLWI`). Testnet only, pre alpha, not audited; addresses may change on a redeploy.
+`oracle-adapter` was redeployed on 2026-11-09 with the replay fix (DR-0035), so the first season ran on the previous oracle (`CD4XMGP7...2PLWI`). `risk-pool`, `policy` and `payout-vault` were redeployed on 2026-11-23 (per season fee caps and `withdraw_fees`, DR-0043; an expired policy can still be paid, DR-0044; the vault checks each payout against the policy record, DR-0045; soroban-sdk 23.5.3). The first season's contracts were `CBCM4INQ...N6KBB`, `CBVAHVPC...LJVFM` and `CAVTQ46Q...EVK5A`. A proving season on the new contracts (2026-11-23 to 11-29) exercised each change: [expire](https://stellar.expert/explorer/testnet/tx/f664228245c0547cb19808e0347cb3efc3564d79aa89000027b6eb4f5b4a1e6e), [finalize](https://stellar.expert/explorer/testnet/tx/db026b73257237397addfb9a6dc48bf4d45999ccefd53b889064fa99c69e6fb5), [payout](https://stellar.expert/explorer/testnet/tx/2bc9b5cc1998dc7275e0178f2c1383ca981b11d6f398e39e16bb0598898aabd4), [triggered from expired](https://stellar.expert/explorer/testnet/tx/46b7f65c1f6470c310befd4d519aa8e62b93ead935d4b8cc2b766cec6bd74f4b), [claim](https://stellar.expert/explorer/testnet/tx/efeb0ed9c1981eb0898000ae8d99eae275a4896effe2b4222d9d3a5637001300), fee payouts to [publishers](https://stellar.expert/explorer/testnet/tx/d008a3ec3ce64fc4af7529d957bb42ee67a84341d9a55fb98f2f425b28f7f842) and the [protocol](https://stellar.expert/explorer/testnet/tx/93266d1afae3da2587dc781e9782c3c0b99975d358706ec9e5194a5d7142678a); reserves reconciled to the unit. Testnet only, pre alpha, not audited; addresses may change on a redeploy.
 
 ## Roadmap
 
