@@ -92,6 +92,7 @@ Numbered `T-n`. Each maps to the requirements that mitigate it and the tests tha
 - **T-18 Personal data leak on chain.** PII ends up in policy records or events. Mitigation: policies reference opaque identifiers only; metadata resolves off chain; reviewer checklist and CI guard against PII (NFR-PRIV-1, FR-POL-5).
 - **T-19 Speculative resale of protection.** Certificates are traded as instruments rather than held as insurance. Mitigation: transferability is off by default per pool (FR-POL-6).
 - **T-20 Griefing via spam.** Flooding submissions, purchases, or challenges to raise costs or clog batches. Mitigation: publisher allow list bounds observation spam; per call fees and validation bound purchase and challenge spam; batch design tolerates load (NFR-PERF-2). Tracked for tuning in Phase 6 operations.
+- **T-21 Rent price jump.** The network's rent rises steeply when its total state passes a target size, so a call that also renews storage can become too expensive to send. This blocked observations on testnet on 2026-12-22. Mitigation: `submit` never renews the instance or code, renewals are at least 60 days apart, and the operator renews ahead of time (DR-0046). Residual: a small persistent entry can still fall due during a jump, and rent must be paid eventually, so remaining life needs monitoring.
 
 ## 5. Residual risks (accepted or deferred)
 

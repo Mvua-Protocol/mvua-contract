@@ -125,6 +125,12 @@ A trigger must pass the challenge window (FR-ORC-5) before finalization, and fin
 
 Soroban storage has three durabilities: `Instance` (small, contract lifetime, bumped with the contract), `Persistent` (per entry, archivable, must be restored if it expires), and `Temporary` (cheap, expires without restore). This section is the authoritative storage layout. Adding or changing any key requires updating this table in the same pull request (CONVENTIONS section 3).
 
+**Rent and renewal (DR-0046).** Keeping instance, code and persistent entries live costs rent, and the network's rent price can jump by orders of magnitude when its total state passes a target size. Three rules follow:
+
+1. Renewals are far apart. The instance and code are renewed to 120 days once below 30; a persistent entry is renewed to 120 days once below 60. Most calls pay no rent.
+2. `oracle-adapter.submit` never renews the instance or code, so a price jump there cannot block weather data.
+3. The operator renews contracts separately and ahead of time with `scripts/testnet/renew-ttl.sh`, while rent is cheap. Extending a TTL is permissionless and changes no state. An expired entry is archived, not lost, and can be restored.
+
 Key naming: a `#[contracttype]` enum named `DataKey` per contract, variants in `PascalCase`, documented inline. Composite keys carry their identifying fields.
 
 ### 5.1 risk-pool
@@ -162,7 +168,7 @@ Key naming: a `#[contracttype]` enum named `DataKey` per contract, variants in `
 | `Publisher(pubkey)` | active flag, added_at | Persistent | Rotation and removal via timelocked admin; a removal deactivates rather than deletes so observation history keeps a resolvable author |
 | `PendingPublisher(pubkey)` | add flag, eta | Persistent | A proposed add or remove awaiting its registry timelock (provisional 7 days); cancellable before eta |
 | `Latest(region, metric, pubkey)` | value, timestamp, publisher, accepted flag | Persistent | A publisher's latest observation; a submission must carry a strictly newer timestamp or is rejected as a replay (`ReplayedObservation` 309, DR-0035) |
-| `Reporters(region, metric)` | list of pubkeys | Persistent | Publishers that have reported, in first report order; capped at `MAX_REPORTERS` (16, `TooManyReporters` 310), with removed publishers dropped to make room. TTL extended on every submission. `median` reads one value per active publisher from this list |
+| `Reporters(region, metric)` | list of pubkeys | Persistent | Publishers that have reported, in first report order; capped at `MAX_REPORTERS` (16, `TooManyReporters` 310), with removed publishers dropped to make room. Renewed by submissions once below the threshold. `median` reads one value per active publisher from this list |
 | `Challenge(region, metric, pubkey)` | reason code | Persistent | Set by guardians to exclude a publisher's latest observation from the median; cleared by that publisher's next submission |
 | `PublisherFee(pubkey)` | accrued | Persistent | Reserved for the fee ledger (FR-ORC-6, P1.6.5); unused in Sprint 1.6 |
 | `StalenessBound` | hours | Instance | Fail safe threshold, default 48 (FR-ORC-4) |

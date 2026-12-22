@@ -41,18 +41,27 @@ pub const BPS_DENOMINATOR: i128 = 10_000;
 /// Approximate number of ledgers in a day at a five second close time.
 pub const DAY_IN_LEDGERS: u32 = 17_280;
 
-/// How far to extend instance storage when it is touched (about 30 days).
-pub const INSTANCE_BUMP_AMOUNT: u32 = 30 * DAY_IN_LEDGERS;
-/// Extend instance storage once its remaining life drops below this (about 29 days).
-pub const INSTANCE_LIFETIME_THRESHOLD: u32 = INSTANCE_BUMP_AMOUNT - DAY_IN_LEDGERS;
+// Renewal policy (DR-0046). Extending a TTL pays rent, and the network's rent
+// price can jump by orders of magnitude when its state passes a target size. A
+// threshold just below the bump makes a contract in daily use pay rent every
+// day, whatever it costs. A wide gap means most calls pay none, and leaves
+// weeks to renew separately while rent is cheap (`scripts/testnet/renew-ttl.sh`).
+// Both bumps stay under the network's maximum entry TTL (180 days).
 
-/// How far to extend a persistent entry when it is touched (about 90 days).
-pub const PERSISTENT_BUMP_AMOUNT: u32 = 90 * DAY_IN_LEDGERS;
-/// Extend a persistent entry once its remaining life drops below this (about 89 days).
-pub const PERSISTENT_LIFETIME_THRESHOLD: u32 = PERSISTENT_BUMP_AMOUNT - DAY_IN_LEDGERS;
+/// How far to extend the instance and contract code when renewed (about 120 days).
+pub const INSTANCE_BUMP_AMOUNT: u32 = 120 * DAY_IN_LEDGERS;
+/// Renew the instance and code once their remaining life drops below this (about 30 days).
+pub const INSTANCE_LIFETIME_THRESHOLD: u32 = 30 * DAY_IN_LEDGERS;
 
-/// Extend the contract instance storage TTL. Call this in every mutating
-/// entry point so a live contract's instance never expires.
+/// How far to extend a persistent entry when renewed (about 120 days).
+pub const PERSISTENT_BUMP_AMOUNT: u32 = 120 * DAY_IN_LEDGERS;
+/// Renew a persistent entry once its remaining life drops below this (about 60 days).
+pub const PERSISTENT_LIFETIME_THRESHOLD: u32 = 60 * DAY_IN_LEDGERS;
+
+/// Extend the TTL of the contract instance and its code, if below the
+/// threshold. The code is by far the larger rent cost, so do not call this on
+/// a path that must succeed whatever rent costs (see `oracle-adapter.submit`,
+/// DR-0046).
 pub fn extend_instance_ttl(env: &Env) {
     env.storage()
         .instance()
@@ -98,6 +107,16 @@ mod test {
     #[test]
     fn bps_overflow_is_none() {
         assert_eq!(apply_bps(i128::MAX, 10_000), None);
+    }
+
+    #[test]
+    fn renewals_leave_weeks_between_them() {
+        // DR-0046: a contract in daily use must not pay rent every day.
+        let month = 30 * DAY_IN_LEDGERS;
+        assert!(INSTANCE_BUMP_AMOUNT - INSTANCE_LIFETIME_THRESHOLD >= month);
+        assert!(PERSISTENT_BUMP_AMOUNT - PERSISTENT_LIFETIME_THRESHOLD >= month);
+        assert!(INSTANCE_LIFETIME_THRESHOLD >= month);
+        assert!(PERSISTENT_LIFETIME_THRESHOLD >= month);
     }
 
     #[test]

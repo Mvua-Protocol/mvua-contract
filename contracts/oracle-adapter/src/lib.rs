@@ -334,6 +334,10 @@ impl OracleAdapter {
     /// A forged signature traps in `ed25519_verify` (surfaces to a `try_` caller
     /// as a host error). On success the observation replaces the publisher's
     /// latest one and clears any challenge on it.
+    ///
+    /// Never renews the instance or contract code: that rent is almost the
+    /// whole fee when the network's rent price jumps, and it must not be able
+    /// to block weather data (DR-0046). Renew them separately, ahead of time.
     pub fn submit(
         env: Env,
         region: Symbol,
@@ -385,8 +389,9 @@ impl OracleAdapter {
             reporters.push_back(publisher.clone());
             env.storage().persistent().set(&reporters_key, &reporters);
         }
-        // Extend on every submission, not only on a new reporter, so the list
-        // `median` reads never expires under a steady set of publishers.
+        // Check on every submission, not only on a new reporter, so the list
+        // `median` reads never expires under a steady set of publishers. It
+        // pays rent only once the entry is below the renewal threshold.
         extend_persistent_ttl(&env, &reporters_key);
         write_persistent(
             &env,
@@ -403,7 +408,6 @@ impl OracleAdapter {
             metric.clone(),
             publisher.clone(),
         ));
-        extend_instance_ttl(&env);
         ObservationSubmitted {
             region,
             metric,
