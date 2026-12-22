@@ -94,6 +94,21 @@ trigger 7500 bps, exhaustion 4000 bps) mirror the integration test and
 INDEX-SPEC section 8; a drought season at 130 mm/day reproduces golden vector G3
 (severity 2857 bps).
 
+## Keeping the contracts live
+
+Contract code and data expire unless their rent is paid (`docs/ARCHITECTURE.md`
+section 5). `renew-ttl.sh` extends all five contracts, the oracle's publishers
+and the index definitions to 120 days. It shows the price first and sends nothing
+unless told to:
+
+```bash
+./renew-ttl.sh            # prices only
+MAX_XLM=5 ./renew-ttl.sh --send
+```
+
+It refuses to send if the total is above `MAX_XLM` (default 5). Run it monthly.
+If the price is high, wait: rent is set by the whole network and can fall again.
+
 ## After the run
 
 Record the outcome in the Phase 1 exit review (`context-repo` STRATEGY) under
