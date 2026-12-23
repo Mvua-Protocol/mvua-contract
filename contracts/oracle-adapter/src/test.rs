@@ -5,7 +5,10 @@ use super::*;
 use ed25519_dalek::{Signer, SigningKey};
 use soroban_sdk::{
     symbol_short,
-    testutils::{storage::Persistent as _, Address as _, Ledger as _},
+    testutils::{
+        storage::{Instance as _, Persistent as _},
+        Address as _, Ledger as _,
+    },
     vec,
     xdr::ToXdr,
     Address, Bytes, Env,
@@ -609,7 +612,7 @@ fn pending_publisher_outlives_the_timelock_in_ledgers() {
     let pk = pubkey(&env, &signer(1));
     client.propose_publisher(&pk, &true);
 
-    // The write path extends the pending entry to the 90 day bump, far past
+    // The write path extends the pending entry to the 120 day bump, far past
     // the default minimum that would expire with the timelock.
     let ttl = env.as_contract(&id, || {
         env.storage()
@@ -625,4 +628,91 @@ fn pending_publisher_outlives_the_timelock_in_ledgers() {
     advance_time(&env, TIMELOCK + 1);
     client.execute_publisher(&pk);
     assert!(client.is_publisher(&pk));
+}
+
+// One day later in ledgers and in time.
+fn next_day(env: &Env) {
+    advance_sequence(env, common::DAY_IN_LEDGERS);
+    advance_time(env, 24 * 60 * 60);
+}
+
+fn set_testnet_ttls(env: &Env) {
+    env.ledger().with_mut(|li| {
+        li.min_persistent_entry_ttl = TESTNET_MIN_PERSISTENT_TTL;
+        li.max_entry_ttl = 3_110_400;
+    });
+}
+
+#[test]
+fn routine_submissions_pay_no_rent() {
+    // On 2026-12-22 testnet's rent price jumped and every submission was
+    // blocked by its own daily renewals (DR-0046). A submission that needs no
+    // renewal pays no rent, so the rent price cannot affect it.
+    let (env, _admin, id) = setup();
+    set_testnet_ttls(&env);
+    let client = OracleAdapterClient::new(&env, &id);
+    let sk = signer(1);
+    register(&env, &client, &pubkey(&env, &sk));
+    let (region, metric) = (symbol_short!("NG_KAN"), symbol_short!("rain_mm"));
+
+    // The first report creates its entries, which does pay rent.
+    submit_from(&env, &client, &sk, &region, &metric, 0);
+    assert!(env.cost_estimate().resources().persistent_rent_ledger_bytes > 0);
+
+    for _ in 0..30 {
+        next_day(&env);
+        submit_from(&env, &client, &sk, &region, &metric, 0);
+        let used = env.cost_estimate().resources();
+        assert_eq!(used.persistent_rent_ledger_bytes, 0);
+        assert_eq!(used.persistent_entry_rent_bumps, 0);
+    }
+}
+
+#[test]
+fn submit_never_renews_the_instance() {
+    let (env, _admin, id) = setup();
+    set_testnet_ttls(&env);
+    let client = OracleAdapterClient::new(&env, &id);
+    let sk = signer(1);
+    register(&env, &client, &pubkey(&env, &sk));
+    let (region, metric) = (symbol_short!("NG_KAN"), symbol_short!("rain_mm"));
+    let ttl = || env.as_contract(&id, || env.storage().instance().get_ttl());
+    assert_eq!(ttl(), common::INSTANCE_BUMP_AMOUNT);
+
+    // Past the renewal threshold, where any other call would renew.
+    advance_sequence(&env, 100 * common::DAY_IN_LEDGERS);
+    let before = ttl();
+    assert!(before < common::INSTANCE_LIFETIME_THRESHOLD);
+    submit_from(&env, &client, &sk, &region, &metric, 0);
+    assert_eq!(ttl(), before);
+
+    // A guardian call does renew it.
+    client.propose_publisher(&pubkey(&env, &signer(2)), &true);
+    assert_eq!(ttl(), common::INSTANCE_BUMP_AMOUNT);
+}
+
+#[test]
+fn daily_submissions_keep_the_feed_alive() {
+    // Entries are renewed once they fall below the threshold, so a steady feed
+    // stays readable for longer than one bump.
+    let (env, _admin, id) = setup();
+    set_testnet_ttls(&env);
+    let client = OracleAdapterClient::new(&env, &id);
+    let (a, b) = (signer(1), signer(2));
+    register(&env, &client, &pubkey(&env, &a));
+    register(&env, &client, &pubkey(&env, &b));
+    let (region, metric) = (symbol_short!("NG_KAN"), symbol_short!("rain_mm"));
+    let key = DataKey::Reporters(region.clone(), metric.clone());
+
+    for day in 0..150u32 {
+        if day % 60 == 0 {
+            // Stands in for the separate renewal of the instance.
+            env.as_contract(&id, || common::extend_instance_ttl(&env));
+        }
+        submit_from(&env, &client, &a, &region, &metric, 0);
+        submit_from(&env, &client, &b, &region, &metric, 0);
+        let left = env.as_contract(&id, || env.storage().persistent().get_ttl(&key));
+        assert!(left >= common::PERSISTENT_LIFETIME_THRESHOLD);
+        next_day(&env);
+    }
 }
