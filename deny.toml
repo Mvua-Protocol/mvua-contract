@@ -16,6 +16,12 @@ ignore = [
     # wasm32v1-none contract links it. Remove on the soroban-sdk major that moves
     # off elliptic-curve 0.13 (DR-0034).
     "RUSTSEC-2026-0387",
+    # curve25519-dalek 4.1.3 wrong results on its AVX-512 backend, fixed only
+    # after 5.0.0, which ed25519-dalek 2.2 cannot take. In 4.1.3 that backend
+    # needs a nightly compiler; this workspace pins stable. It is reached only
+    # through soroban-env-host and tests, and no deployed wasm32v1-none contract
+    # links it. Remove on the soroban-sdk major that moves off 4.x (DR-0034).
+    "RUSTSEC-2026-0620",
 ]
 
 [licenses]
