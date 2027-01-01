@@ -36,6 +36,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- README testnet table points `oracle-adapter` at the contract redeployed with the rent fix (DR-0046, `CA3MHGDN...EMIZI`, deployed 2026-12-24, in use since 2027-01-01) and notes that the proving season and the 30 day live run used the previous one (`CCB4A2D3...TWSWF`).
 - README lists the `risk-pool`, `policy` and `payout-vault` redeployed on testnet on 2026-11-23 and links the proving season run on them (expire, finalize, payout, triggered from expired, claim, both fee payouts); the first season's contracts are kept as its proof.
 - `soroban-sdk` 23.0.0 to 23.5.3, which fixes GHSA-4chv-4c6w-w254 (high), GHSA-96xm-fv9w-pf3f and GHSA-x2hw-px52-wp4m. None is reachable from our contracts, so deployed contracts are unaffected; new deployments ship with the fixes.
 - Fee caps in `risk-pool` now apply per season, not over a pool's life (DR-0043). A lifetime cap would stop paying fees after the first good seasons. `Season` gains `protocol_fees` and `publisher_fees` (this season's accrual, which the caps bound), and `Treasury` now holds the fees not yet withdrawn. Changes the `Season` storage layout, so the testnet `risk-pool` needs a redeploy before it is used again.
