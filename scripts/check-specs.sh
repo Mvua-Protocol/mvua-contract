@@ -7,6 +7,10 @@
 # leaking into a #[contracttype] / #[contractevent] / public fn signature as a
 # dangling user-defined type ("Missing Entry Bps", DR-0032), which the in host
 # tests cannot see because they never round trip through the spec.
+#
+# It builds into its own target directory. This build is not optimised, and in
+# the shared one it would replace the smaller wasm that `stellar contract build`
+# made for deployment.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -24,14 +28,16 @@ if [ "${#packages[@]}" -eq 0 ]; then
   exit 1
 fi
 
+TARGET_DIR="target/spec-check"
+
 build_args=()
 wasms=()
 for p in "${packages[@]}"; do
   build_args+=(-p "${p}")
-  wasms+=("target/wasm32v1-none/release/${p//-/_}.wasm")
+  wasms+=("${TARGET_DIR}/wasm32v1-none/release/${p//-/_}.wasm")
 done
 
 echo "Building ${packages[*]} for wasm32v1-none"
-cargo build --release --target wasm32v1-none "${build_args[@]}"
+cargo build --release --target wasm32v1-none --target-dir "${TARGET_DIR}" "${build_args[@]}"
 
 cargo run --quiet -p spec-check -- "${wasms[@]}"
