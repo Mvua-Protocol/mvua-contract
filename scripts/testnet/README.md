@@ -109,6 +109,19 @@ MAX_XLM=5 ./renew-ttl.sh --send
 It refuses to send if the total is above `MAX_XLM` (default 5). Run it monthly.
 If the price is high, wait: rent is set by the whole network and can fall again.
 
+`./renew-ttl.sh --check` prints the days left and fails if anything has under 45
+(`MIN_DAYS`). It only reads, so it costs nothing and needs no identity. The
+`Rent alert` workflow runs it every Monday and Thursday. When a scheduled run
+fails, GitHub emails whoever last edited the workflow's schedule, if their
+notification settings allow it. Exit code 1 means something needs renewing; 2 means
+the network could not be read, so run it again.
+
+- After a redeploy or a publisher key change, update the ids in
+  `.github/workflows/rent-alert.yml`. The workflow fails if a contract id is not
+  in the main README.
+- GitHub turns off scheduled workflows in a public repository after 60 days
+  without activity. If that happens, enable it again from the Actions tab.
+
 ## After the run
 
 Record the outcome in the Phase 1 exit review (`context-repo` STRATEGY) under

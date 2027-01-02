@@ -1,0 +1,47 @@
+# Fails when a testnet contract has under 45 days of rent left. GitHub then emails
+# whoever last edited the schedule below. It only reads the network: renewing
+# stays a manual step, because it costs money (scripts/testnet/README.md,
+# "Keeping the contracts live").
+name: Rent alert
+
+on:
+  schedule:
+    - cron: "37 7 * * 1,4" # Mondays and Thursdays, 07:37 UTC
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/rent-alert.yml
+      - scripts/testnet/renew-ttl.sh
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Contract rent
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # Public testnet ids and publisher public keys. Update them, with the
+      # README table, whenever a contract is redeployed or a publisher changes.
+      RISK_POOL_ID: CB5S3UUGWB6FWWKKX45YBGOWCW3UXDIG6ECOT44ML65X7ALNG3L2C6GP
+      POLICY_ID: CAY4U7XFKMULFTMJP3YS66VNCVFDVGJMM5JGEBPFCVPZYXABBUZ4GUZJ
+      ORACLE_ID: CA3MHGDNFBWDFX4EVMJN2ZSN2S5MIGPQNITAYDL6UW7AORUNLINEMIZI
+      TRIGGER_ID: CBILV7F6PKECVKSYR23RU5VWYGRWKDTFF6EUY53RM6DF6SNYF2MGAZRR
+      VAULT_ID: CB2FGWXE4MD54GOSUDQ3FIAZAYU3ZVD345BWFVFITLBH3BCPPFFCA5PH
+      PUBLISHERS: >-
+        7cfe67327c5a3797475a46bb3ccb96191ea1691a27b8293f4d086467bc72bbb0
+        b9b6f77170bc8d73c0ea6c63fba46440c2440555af00b98604889962874b6bbd
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Confirm the ids match the README
+        run: |
+          for id in "$RISK_POOL_ID" "$POLICY_ID" "$ORACLE_ID" "$TRIGGER_ID" "$VAULT_ID"; do
+            grep -qF "$id" README.md || { echo "::error::$id is not in README.md"; exit 1; }
+          done
+
+      - uses: stellar/stellar-cli@v28.1.0
+
+      - name: Check the rent left
+        run: bash scripts/testnet/renew-ttl.sh --check
