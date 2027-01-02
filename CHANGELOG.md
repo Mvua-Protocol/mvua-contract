@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.3.0] - 2027-01-02
+
 ### Added
 
 - Rent alert (DR-0046 follow up): `scripts/testnet/renew-ttl.sh --check` prints the days of rent left on every contract, publisher and index the script renews, and fails when any has under 45. The `Rent alert` workflow runs it twice a week, so an expiring contract raises an email instead of depending on someone remembering. It only reads the network; paying stays a manual step.
@@ -100,5 +102,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - CI installs the pinned toolchain via the action's version input instead of a nonexistent tag.
 - Secret scanning runs the pinned gitleaks binary directly, which works on organization repositories without a license key.
 
-[Unreleased]: https://github.com/Mvua-Protocol/mvua-contract/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/Mvua-Protocol/mvua-contract/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/Mvua-Protocol/mvua-contract/releases/tag/v0.3.0
+[0.2.0]: https://github.com/Mvua-Protocol/mvua-contract/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Mvua-Protocol/mvua-contract/releases/tag/v0.1.0
